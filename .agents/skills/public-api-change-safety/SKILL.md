@@ -15,6 +15,7 @@ Adapted from the jupi-app `shared-layer-change-safety` skill. In a published lib
 - Behavior consumers depend on: FIFO order, 32 waiting translations, abort semantics, release/delete barriers, `from === to` passthrough, `translate` never downloading, download sharing per language, `wifiOnly` default `false`, `TranslateLanguage.ENGLISH` always downloaded, model state values and transitions, hook refresh-once behavior.
 - Codegen spec (`src/NativeMLKitTranslation.ts`), `codegenConfig`, native module name `MLKitTranslation`, Kotlin package/class names used by `react-native.config.js`.
 - `package.json`: `name`, `main`, `types`, `files`, `peerDependencies`. Podspec name, iOS deployment target, `GoogleMLKit/Translate` version.
+- iOS simulator setup in `ios/mlkit_translation_simulator_stub.rb`: which builds leave out ML Kit, the skip rules, and the `$RNMLKitTranslationSimulatorStub` opt-out.
 - `android/build.gradle` defaults: `compileSdkVersion`, `minSdkVersion`, Java/Kotlin targets, `com.google.mlkit:translate` version.
 
 Pure additions (a new export, a new optional option, a new constant key) need no separate approval but still need types, docs (README API table and `docs/api-reference.md`), and a minor version bump at release. A new error code that an existing call can now reject with is a behavior change for exhaustive consumers: treat it as at least minor and call it out.

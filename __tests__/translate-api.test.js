@@ -123,6 +123,22 @@ describe('translate', () => {
     await expect(library.translate(request)).rejects.toMatchObject({ code: 'TRANSLATION_FAILED' });
   });
 
+  it('keeps UNSUPPORTED_ON_SIMULATOR from an iOS Simulator build without ML Kit', async () => {
+    const unsupported = () => Promise.reject(nativeError('UNSUPPORTED_ON_SIMULATOR'));
+    const nativeModule = createNativeModule({
+      translate: jest.fn(unsupported),
+      downloadModel: jest.fn(unsupported),
+      getDownloadedModels: jest.fn(unsupported)
+    });
+    const { library } = loadLibraryWithMockedReactNative({ nativeModule });
+
+    await expect(library.translate({ text: 'Hello', from: 'en', to: 'vi' })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_ON_SIMULATOR'
+    });
+    await expect(library.downloadModel('vi')).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+    await expect(library.getDownloadedModels()).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+  });
+
   it('keeps MODEL_MANAGER_FAILED when native code cannot check the models, leaving the states alone', async () => {
     const nativeModule = createNativeModule({
       translate: jest.fn().mockRejectedValue(nativeError('MODEL_MANAGER_FAILED', 'io'))

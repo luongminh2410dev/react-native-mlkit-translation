@@ -18,6 +18,28 @@ Fixtures for any version can be generated with `example/scripts/create-fixture.s
 
 Known platform limits:
 
-- ML Kit iOS APIs run on 64-bit devices only.
+- ML Kit iOS APIs run on 64-bit devices only. ML Kit has no arm64 iOS Simulator build, so translation does not run on simulators; see [iOS Simulator](#ios-simulator) for how arm64 simulator builds work.
 - Expo: development and production builds only, not Expo Go (the package has native code). Install it, then `npx expo prebuild` or `npx expo run:android|ios`; autolinking needs no config plugin. Expo SDK 58 already targets iOS 16.4 and Android API 24. An older SDK whose iOS target is below 15.5 needs `expo-build-properties` with `ios.deploymentTarget: '15.5'` (not verified).
 - The Legacy Architecture is not supported.
+
+## iOS Simulator
+
+Google ships ML Kit for iOS with an arm64 slice for devices and an x86_64 slice for simulators, and its pods set `EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64` on the app. Xcode 27 offers only arm64 simulators, so an app that depends on ML Kit would list every simulator as incompatible ("mismatched platform" or "mismatched supported architecture").
+
+The podspec handles this during `pod install`, with no Podfile change. After the Podfile's `post_install`, it edits the generated xcconfig files:
+
+- removes that `EXCLUDED_ARCHS` setting from the app and the ML Kit pods;
+- for arm64 simulator builds, stops linking the ML Kit frameworks and compiles the module as a stub: every native call except `releaseTranslator()` rejects `TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR`.
+
+`pod install` prints `[react-native-mlkit-translation] arm64 iOS Simulator builds leave out …` when it applies. Translate on a device.
+
+| Build | ML Kit |
+| --- | --- |
+| Device, archive | Linked, unchanged |
+| x86_64 simulator (Rosetta, Xcode 26 and earlier) | Linked, unchanged; Google does not support Translation there |
+| arm64 simulator | Not linked; calls reject `UNSUPPORTED_ON_SIMULATOR` |
+
+- An app target that uses ML Kit in another way is left unchanged, with a warning: another ML Kit pod (text recognition, language identification, …) or an ML Kit pod declared in the Podfile (`pod 'GoogleMLKit/…'`, `pod 'MLKit…'`). That code cannot link on arm64 simulators either.
+- To turn it off, add `$RNMLKitTranslationSimulatorStub = false` at the top of `ios/Podfile` and run `pod install`.
+- It runs inside CocoaPods' private post-install step (checked with CocoaPods 1.16). All files are checked before any is written; when a CocoaPods version lacks that step or a check fails, `pod install` warns and the project stays as CocoaPods generated it.
+- Expo prebuild runs `pod install`, so Expo apps get the same setup.

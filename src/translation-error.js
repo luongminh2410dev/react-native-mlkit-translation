@@ -8,7 +8,8 @@ export const TranslationErrorCode = Object.freeze({
   TRANSLATION_FAILED: 'TRANSLATION_FAILED',
   QUEUE_FULL: 'QUEUE_FULL',
   ABORTED: 'ABORTED',
-  NATIVE_UNAVAILABLE: 'NATIVE_UNAVAILABLE'
+  NATIVE_UNAVAILABLE: 'NATIVE_UNAVAILABLE',
+  UNSUPPORTED_ON_SIMULATOR: 'UNSUPPORTED_ON_SIMULATOR'
 });
 
 const DEFAULT_MESSAGES = {
@@ -22,7 +23,9 @@ const DEFAULT_MESSAGES = {
   [TranslationErrorCode.ABORTED]: 'The translation was aborted.',
   [TranslationErrorCode.NATIVE_UNAVAILABLE]:
     "The package 'react-native-mlkit-translation' is not linked. Rebuild the app after installing it " +
-    '(run `pod install` on iOS); it does not run in Expo Go.'
+    '(run `pod install` on iOS); it does not run in Expo Go.',
+  [TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR]:
+    'ML Kit is not linked into this iOS Simulator build. Translate and manage models on a device.'
 };
 
 /** Error with a stable `code`, the same on Android and iOS. */

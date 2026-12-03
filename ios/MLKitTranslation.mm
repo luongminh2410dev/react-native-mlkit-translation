@@ -1,5 +1,7 @@
 #import "MLKitTranslation.h"
 
+#if !MLKIT_TRANSLATION_USES_SIMULATOR_STUB
+
 #import <MLKitCommon/MLKitCommon.h>
 #import <MLKitTranslate/MLKitTranslate.h>
 
@@ -446,3 +448,5 @@ RCT_EXPORT_MODULE(MLKitTranslation)
 }
 
 @end
+
+#endif // !MLKIT_TRANSLATION_USES_SIMULATOR_STUB

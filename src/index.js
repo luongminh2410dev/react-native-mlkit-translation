@@ -106,8 +106,9 @@ function callWithTranslator(method, args, from, to) {
  *
  * Rejects with a {@link TranslationError}: `INVALID_INPUT` for empty or whitespace-only text, `UNSUPPORTED_LANGUAGE`,
  * `MODEL_NOT_DOWNLOADED` when a non-English model is missing (never downloads it), `MODEL_MANAGER_FAILED` when checking
- * the models fails or exceeds the shared 10-second budget (Android), `TRANSLATION_FAILED`, `QUEUE_FULL`, `ABORTED`,
- * `NATIVE_UNAVAILABLE`. This budget excludes queue wait and translation itself.
+ * the models fails or exceeds the shared 10-second budget (Android; excludes queue wait and translation itself),
+ * `TRANSLATION_FAILED`, `QUEUE_FULL`, `ABORTED`, `NATIVE_UNAVAILABLE`, and `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS
+ * simulators.
  */
 export function translate(request) {
   const { text, from, to, signal } = request || {};
@@ -135,7 +136,7 @@ export function translate(request) {
  * translation queue like a translation; the translator stays loaded until another pair is used or
  * {@link releaseTranslator} runs. Never downloads: rejects `MODEL_NOT_DOWNLOADED` when a model is missing.
  * On Android, the model checks share a 10-second budget; failure or timeout rejects `MODEL_MANAGER_FAILED`.
- * Resolves without native work when `from === to`.
+ * Rejects `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators. Resolves without native work when `from === to`.
  */
 export function prepareTranslator(request) {
   const { from, to } = request || {};
@@ -166,6 +167,7 @@ export function releaseTranslator() {
  * state. An answer that arrives after a download of that language finished or its model was deleted is outdated: the
  * current state answers instead. Model-manager failures reject `MODEL_MANAGER_FAILED` on Android; invalid input
  * rejects `UNSUPPORTED_LANGUAGE`, and a missing native module rejects `NATIVE_UNAVAILABLE` when native work is needed.
+ * Native work rejects `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators.
  */
 export function isModelDownloaded(language) {
   return withLanguage(language, () => store.refresh(language));
@@ -174,7 +176,7 @@ export function isModelDownloaded(language) {
 /**
  * Languages whose model is on the device, always including `TranslateLanguage.ENGLISH`. Updates the model state of
  * every language. Model-manager failures reject `MODEL_MANAGER_FAILED` on Android; a missing native module rejects
- * `NATIVE_UNAVAILABLE`.
+ * `NATIVE_UNAVAILABLE`; arm64 iOS simulators reject `UNSUPPORTED_ON_SIMULATOR`.
  */
 export function getDownloadedModels() {
   return store.refreshAll();
@@ -186,7 +188,8 @@ const DOWNLOAD_ABORTED = 'This call stopped waiting for the download: its signal
  * Downloads the model for `language`. Concurrent calls for the same language share the download in flight, including
  * its network condition. With `wifiOnly: true` the download waits for an unmetered network. Resolves right away for
  * `TranslateLanguage.ENGLISH`. Checks the device first: a model already there resolves without a download and without
- * showing `ModelStatus.DOWNLOADING`. Rejects with `MODEL_DOWNLOAD_FAILED`; a later call starts a new attempt.
+ * showing `ModelStatus.DOWNLOADING`. Rejects with `MODEL_DOWNLOAD_FAILED`; a later call starts a new attempt. Rejects
+ * `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators without showing `ModelStatus.DOWNLOADING`.
  *
  * `signal` stops this caller waiting (`ABORTED`); the download goes on. {@link deleteModel} cancels it for every
  * caller.
@@ -244,7 +247,7 @@ export function downloadModels(languages, options) {
  * (ML Kit offers no way to stop it), the model is removed again unless a new download of that language was requested
  * since. Waits for queued translations, releases the translator, then deletes. Downloads of that language requested
  * afterwards start once the deletion is done. No-op for
- * `TranslateLanguage.ENGLISH`, which ships with the SDK.
+ * `TranslateLanguage.ENGLISH`, which ships with the SDK. Rejects `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators.
  */
 export function deleteModel(language) {
   return withLanguage(language, () => {

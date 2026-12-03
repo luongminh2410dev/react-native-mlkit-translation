@@ -49,6 +49,8 @@ platform :ios, '15.5'
 cd ios && pod install
 ```
 
+On arm64 iOS simulators (the only ones in Xcode 27) the app runs without ML Kit and translation calls reject `UNSUPPORTED_ON_SIMULATOR` ([details](docs/compatibility-matrix.md#ios-simulator)).
+
 **Android** — make sure `minSdkVersion` is 24 or higher in `android/build.gradle` (the default since React Native 0.76).
 
 > ⚠️ **Rebuild the app** after installing or upgrading: the JS API needs the native module.

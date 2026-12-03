@@ -165,8 +165,14 @@ export function createModelStore(callNative, { removeOrphan } = {}) {
     }
     const onDevice = await callNative('isModelDownloaded', [language], TranslationErrorCode.MODEL_MANAGER_FAILED).then(
       (result) => result === true,
-      // The download itself tells whether the model can be fetched.
-      () => false
+      (error) => {
+        // No model can be fetched there, so the download fails without showing DOWNLOADING.
+        if (error.code === TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR) {
+          throw error;
+        }
+        // Otherwise the download itself tells whether the model can be fetched.
+        return false;
+      }
     );
     if (onDevice) {
       return true;

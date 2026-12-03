@@ -2,6 +2,9 @@ require "json"
 
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 
+# Lets apps build for arm64 iOS simulators without ML Kit, which has no arm64 simulator slice (see the script).
+require File.join(__dir__, "ios", "mlkit_translation_simulator_stub.rb")
+
 Pod::Spec.new do |s|
   s.name         = "RNMLKitTranslation"
   s.version      = package["version"]

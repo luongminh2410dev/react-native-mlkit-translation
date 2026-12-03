@@ -88,6 +88,8 @@ export declare function isTranslateLanguage(value: unknown): value is TranslateL
  * - `QUEUE_FULL`: 32 translations are already waiting
  * - `ABORTED`: the call's `signal` was aborted, or `deleteModel()` cancelled the download
  * - `NATIVE_UNAVAILABLE`: the native module is not linked (rebuild the app; not available in Expo Go)
+ * - `UNSUPPORTED_ON_SIMULATOR`: an arm64 iOS Simulator build, where ML Kit is not linked; every native call except
+ *   `releaseTranslator()` rejects with it
  */
 export declare const TranslationErrorCode: {
   readonly INVALID_INPUT: 'INVALID_INPUT';
@@ -99,6 +101,7 @@ export declare const TranslationErrorCode: {
   readonly QUEUE_FULL: 'QUEUE_FULL';
   readonly ABORTED: 'ABORTED';
   readonly NATIVE_UNAVAILABLE: 'NATIVE_UNAVAILABLE';
+  readonly UNSUPPORTED_ON_SIMULATOR: 'UNSUPPORTED_ON_SIMULATOR';
 };
 
 /** A code of {@link TranslationErrorCode}. */

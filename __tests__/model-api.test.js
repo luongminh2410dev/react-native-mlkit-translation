@@ -573,6 +573,51 @@ describe('deleteModel', () => {
   });
 });
 
+describe('arm64 iOS simulator build without ML Kit', () => {
+  const unsupported = () => Promise.reject(nativeError('UNSUPPORTED_ON_SIMULATOR'));
+  const createSimulatorModule = () =>
+    createNativeModule({
+      isModelDownloaded: jest.fn(unsupported),
+      getDownloadedModels: jest.fn(unsupported),
+      downloadModel: jest.fn(unsupported),
+      deleteModel: jest.fn(unsupported),
+      prepareTranslator: jest.fn(unsupported),
+      translate: jest.fn(unsupported)
+    });
+
+  it('fails a download without showing downloading or starting it', async () => {
+    const nativeModule = createSimulatorModule();
+    const { library } = loadLibraryWithMockedReactNative({ nativeModule });
+    const statuses = [];
+    library.subscribeModelState((language) => statuses.push([language, library.getModelState(language).status]));
+
+    await expect(library.downloadModel('vi')).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+    expect(nativeModule.downloadModel).not.toHaveBeenCalled();
+    expect(statuses).toEqual([['vi', 'failed']]);
+    expect(library.getModelState('vi').error).toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+  });
+
+  it('rejects model checks, except for English', async () => {
+    const { library } = loadLibraryWithMockedReactNative({ nativeModule: createSimulatorModule() });
+
+    await expect(library.isModelDownloaded('vi')).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+    await expect(library.getDownloadedModels()).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+    await expect(library.isModelDownloaded('en')).resolves.toBe(true);
+  });
+
+  it('rejects prepareTranslator and deleteModel; releaseTranslator resolves', async () => {
+    const nativeModule = createSimulatorModule();
+    const { library } = loadLibraryWithMockedReactNative({ nativeModule });
+
+    await expect(library.prepareTranslator({ from: 'en', to: 'vi' })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_ON_SIMULATOR'
+    });
+    await expect(library.deleteModel('vi')).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_SIMULATOR' });
+    expect(nativeModule.releaseTranslator).toHaveBeenCalled();
+    await expect(library.releaseTranslator()).resolves.toBeUndefined();
+  });
+});
+
 describe('model state', () => {
   it('returns the same frozen object until the state changes', async () => {
     const { library } = loadLibraryWithMockedReactNative({ nativeModule: createNativeModule() });

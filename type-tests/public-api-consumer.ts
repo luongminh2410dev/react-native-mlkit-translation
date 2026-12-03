@@ -112,6 +112,7 @@ function describeError(error: unknown): string {
     case TranslationErrorCode.QUEUE_FULL:
     case TranslationErrorCode.ABORTED:
     case TranslationErrorCode.NATIVE_UNAVAILABLE:
+    case TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR:
       return code;
   }
 }

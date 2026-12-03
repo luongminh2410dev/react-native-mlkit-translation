@@ -55,6 +55,7 @@ translate(request: {
 | `QUEUE_FULL` | 32 requests are already waiting |
 | `ABORTED` | `signal` was aborted |
 | `NATIVE_UNAVAILABLE` | the native module is not linked |
+| `UNSUPPORTED_ON_SIMULATOR` | arm64 iOS Simulator build, where ML Kit is not linked ([iOS Simulator](compatibility-matrix.md#ios-simulator)) |
 
 ### `prepareTranslator()`
 
@@ -66,7 +67,7 @@ Loads the translator for `from → to` so the next translation of that pair skip
 
 - Never downloads: rejects `MODEL_NOT_DOWNLOADED` when a model is missing.
 - `from === to` resolves without native work.
-- Rejects `UNSUPPORTED_LANGUAGE`, `MODEL_MANAGER_FAILED` (Android, checking the models failed or exceeded the shared 10-second budget; excludes queue wait and warm-up), `TRANSLATION_FAILED`, `QUEUE_FULL`, `NATIVE_UNAVAILABLE`.
+- Rejects `UNSUPPORTED_LANGUAGE`, `MODEL_MANAGER_FAILED` (Android, checking the models failed or exceeded the shared 10-second budget; excludes queue wait and warm-up), `TRANSLATION_FAILED`, `QUEUE_FULL`, `NATIVE_UNAVAILABLE`, `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators.
 
 ### `releaseTranslator()`
 
@@ -96,7 +97,7 @@ downloadModel(
 - Downloads do not go through the translation queue and never delay translations.
 - `signal`: aborting rejects this call with `ABORTED` right away; the download goes on for other callers and the status stays `ModelStatus.DOWNLOADING`. An already aborted signal rejects without starting a download. To stop the download for everyone, call [`deleteModel()`](#deletemodel).
 - Does not update a model already on the device; to get a newer version, delete the model and download it again.
-- Rejects `UNSUPPORTED_LANGUAGE`, `ABORTED`, or `MODEL_DOWNLOAD_FAILED` (the status then becomes `ModelStatus.FAILED`; the next call starts a new attempt).
+- Rejects `UNSUPPORTED_LANGUAGE`, `ABORTED`, or `MODEL_DOWNLOAD_FAILED` (the status then becomes `ModelStatus.FAILED`; the next call starts a new attempt). On arm64 iOS simulators it rejects `UNSUPPORTED_ON_SIMULATOR` and the status becomes `ModelStatus.FAILED` without passing through `ModelStatus.DOWNLOADING`.
 
 ### `downloadModels()`
 
@@ -111,7 +112,7 @@ Downloads several models, each as [`downloadModel()`](#downloadmodel) does (shar
 
 - Validates every code first: rejects `INVALID_INPUT` when `languages` is not an array and `UNSUPPORTED_LANGUAGE` for an unknown code, before any download starts.
 - Resolves when every model is on the device; an empty list resolves at once.
-- When some downloads fail or are cancelled by `deleteModel()`, waits for all members to settle, then rejects with the first failure in deduplicated input order. This can be `MODEL_DOWNLOAD_FAILED` or `ABORTED`; cancellation does not override an earlier input member’s failure. The [model state](#getmodelstate) of each language tells which ones failed; call again to retry them.
+- When some downloads fail or are cancelled by `deleteModel()`, waits for all members to settle, then rejects with the first failure in deduplicated input order. This can be `MODEL_DOWNLOAD_FAILED`, `ABORTED`, or `UNSUPPORTED_ON_SIMULATOR` (arm64 iOS simulators); cancellation does not override an earlier input member’s failure. The [model state](#getmodelstate) of each language tells which ones failed; call again to retry them.
 - `signal`: aborting rejects this batch immediately with `ABORTED`, without waiting for its members; every download goes on.
 
 ### `deleteModel()`
@@ -120,7 +121,7 @@ Downloads several models, each as [`downloadModel()`](#downloadmodel) does (shar
 deleteModel(language: TranslateLanguage): Promise<void>
 ```
 
-Waits for queued translations, releases the translator, then deletes the model. No-op for `TranslateLanguage.ENGLISH`. Rejects `UNSUPPORTED_LANGUAGE` or `MODEL_MANAGER_FAILED`.
+Waits for queued translations, releases the translator, then deletes the model. No-op for `TranslateLanguage.ENGLISH`. Rejects `UNSUPPORTED_LANGUAGE`, `MODEL_MANAGER_FAILED`, or `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators.
 
 A download of that language in flight, including one waiting for Wi-Fi, is cancelled without waiting for it:
 
@@ -134,7 +135,7 @@ A download of that language in flight, including one waiting for Wi-Fi, is cance
 isModelDownloaded(language: TranslateLanguage): Promise<boolean>
 ```
 
-Checks the device and updates the model state. `true` for `TranslateLanguage.ENGLISH` without native work. Rejects `UNSUPPORTED_LANGUAGE` for an invalid code, `MODEL_MANAGER_FAILED` for model-manager failures on Android, or `NATIVE_UNAVAILABLE` when native work is needed but the module is missing.
+Checks the device and updates the model state. `true` for `TranslateLanguage.ENGLISH` without native work. Rejects `UNSUPPORTED_LANGUAGE` for an invalid code, `MODEL_MANAGER_FAILED` for model-manager failures on Android, `NATIVE_UNAVAILABLE` when native work is needed but the module is missing, or `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators.
 
 When a download of that language finishes or its model is deleted while the check runs, the check's answer may be outdated: it is ignored and the call resolves with the current state instead. The same applies to each language of `getDownloadedModels()`.
 
@@ -144,7 +145,7 @@ When a download of that language finishes or its model is deleted while the chec
 getDownloadedModels(): Promise<TranslateLanguage[]>
 ```
 
-Languages whose model is on the device, in alphabetical order, always including `TranslateLanguage.ENGLISH`. Updates the model state of every language. Rejects `MODEL_MANAGER_FAILED` for model-manager failures on Android, or `NATIVE_UNAVAILABLE` when the native module is missing. The iOS SDK reads model presence synchronously and has no model-manager rejection for these two read APIs; the library's JS calls still return promises.
+Languages whose model is on the device, in alphabetical order, always including `TranslateLanguage.ENGLISH`. Updates the model state of every language. Rejects `MODEL_MANAGER_FAILED` for model-manager failures on Android, `NATIVE_UNAVAILABLE` when the native module is missing, or `UNSUPPORTED_ON_SIMULATOR` on arm64 iOS simulators. The iOS SDK reads model presence synchronously and has no model-manager rejection for these two read APIs; the library's JS calls still return promises.
 
 ### `getModelState()`
 
@@ -346,5 +347,6 @@ Each constant's value is its name (`TranslationErrorCode.QUEUE_FULL === 'QUEUE_F
 | `TranslationErrorCode.QUEUE_FULL` | `translate`, `prepareTranslator` |
 | `TranslationErrorCode.ABORTED` | `translate`, `downloadModel`, `downloadModels` (their `signal`, or `deleteModel` cancelling the download) |
 | `TranslationErrorCode.NATIVE_UNAVAILABLE` | every native call when the module is not linked |
+| `TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR` | every native call except `releaseTranslator`, in arm64 iOS Simulator builds ([iOS Simulator](compatibility-matrix.md#ios-simulator)) |
 
 Messages are for logs; show your own text to users based on `code`. The package never logs the translated text.
