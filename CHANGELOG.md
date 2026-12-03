@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-03
+
+### Added
+
+- iOS: apps build for and run on arm64 simulators, the only ones in Xcode 27. ML Kit ships no arm64 simulator slice, so during `pod install` the podspec removes ML Kit's `EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64` from the app and leaves ML Kit out of arm64 simulator builds. Device builds and x86_64 simulator builds are unchanged. App targets that use ML Kit otherwise (other ML Kit pods, or ML Kit pods declared in the Podfile) are skipped with a warning; `$RNMLKitTranslationSimulatorStub = false` in the Podfile turns it off.
+- `TranslationErrorCode.UNSUPPORTED_ON_SIMULATOR`: every native call except `releaseTranslator()` rejects with it on arm64 simulators. Exhaustive `switch` statements over `TranslationErrorCode` need a new case.
+
+### Changed
+
+- iOS: on Apple silicon Macs with Xcode 26 or earlier, simulator builds were limited to x86_64 (Rosetta), where ML Kit was linked; they now build for arm64, where translation calls reject `UNSUPPORTED_ON_SIMULATOR`.
+
 ## 1.0.0 — 2026-11-03
 
 ### Stable API
