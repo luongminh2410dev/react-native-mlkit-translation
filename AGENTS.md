@@ -11,7 +11,6 @@ The canonical skill directory is [`.agents/skills/`](.agents/skills/). `.claude/
 | [react-native-library-architecture](.agents/skills/react-native-library-architecture/SKILL.md) | New features, native/JS/type changes, queue or model-state behavior, autolinking, and reuse checks. |
 | [public-api-change-safety](.agents/skills/public-api-change-safety/SKILL.md) | Changes to existing exports, error codes, queue limits, defaults, native names, `package.json`, podspec, SDK minimums, or published files. |
 | [docs-follow-code](.agents/skills/docs-follow-code/SKILL.md) | Behavior or contract changes described by JSDoc, `src/index.d.ts`, README, or `docs/`. |
-| [post-task-finishing-pass](.agents/skills/post-task-finishing-pass/SKILL.md) | Only an explicit request to finish, clean up, or review the just-completed task. |
 | explore-codebase, review-changes, debug-issue, refactor-safely | Graph workflows for exploration, review, debugging, and refactoring. |
 
 These skills adapt the `react-native-android-navigation-mode` library guidance, itself adapted from jupi-app. App-only rules (Redux-Saga, networking, design guidelines, env schemes) were not imported.
@@ -31,8 +30,19 @@ These skills adapt the `react-native-android-navigation-mode` library guidance, 
 - Treat the public API as shared with unknown consumers. Before changing existing behavior, follow `public-api-change-safety`; present semver impact and ask when consumer-visible behavior changes or remains uncertain. Prior approval for that same impact remains valid.
 - Do not add runtime dependencies, dev tooling, new native SDKs, or committed example fixtures without user approval. Changing the pinned ML Kit versions (`com.google.mlkit:translate`, `GoogleMLKit/Translate`) is a public change. Search for an existing equivalent before adding a helper or constant.
 - Approved plans live in `docs/superpowers/plans/` (local only, git-ignored). A plan's decisions and execution limits are user approval for its tasks; read it before working on one. When a task changes structure, tooling, or scripts, update this file and the affected skills in the same task.
-- A finishing pass runs only when requested. Routine targeted verification is still required. Never claim checks passed without running them.
+- A finishing pass runs only when requested; see [Finishing pass](#finishing-pass). Routine targeted verification is still required. Never claim checks passed without running them.
 - Preserve the user's preexisting changes. Commit, push, tag, version bump, and `npm publish` require user instruction.
+
+## Finishing pass
+
+Only on an explicit request to finish, clean up, or review the just-completed task. Follow the global `finishing-pass` skill (`~/.agents/skills/finishing-pass`, React Native **Library** checklist) and add these project rules; on conflict, this section wins:
+
+- Reuse checks follow `react-native-library-architecture`; public surface edits follow `public-api-change-safety`; JSDoc, `src/index.d.ts`, README and `docs/` follow `docs-follow-code`.
+- Optimize: repeated native calls, work on the main/UI thread, translator lifetime (one at a time, released when asked), abort listeners left on signals, extra renders from the model store. No `useMemo`/`useCallback` without a measured reason.
+- Cleanup: debug logs (`console.log`, `Log.d`, `NSLog`) never log translated text; keep short reasons for threading choices and SDK workarounds; 2-space indent, single quotes in JS.
+- Self-test: read `package.json` scripts first; run the installed `npm test -- --runInBand`, `npm run lint`, `npm run typecheck` when relevant, and always the no-install checks: `node --check <changed-js-files>` (ESM needs Node 22+), `bash -n <changed-shell-scripts>`, `npm pack --dry-run --ignore-scripts`, `git diff --check`. Check that each JS export has a matching type declaration and that error codes match the Kotlin and Objective-C++ constants.
+- Self-review: behavior on both platforms, error codes, queue ordering and abort, shared model downloads, linking errors, type/README/`docs/` drift, semver impact.
+- Native builds, installs, fixtures and device runs follow [Execution authorization](#execution-authorization). No version bump, tag or publish is implied.
 
 ## Execution authorization
 

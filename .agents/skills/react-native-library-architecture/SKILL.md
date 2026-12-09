@@ -76,4 +76,4 @@ Before adding a helper, constant, or file, check `src/index.js`, the existing mo
 
 ## Verification
 
-Run `npm test -- --runInBand`, `npm run lint`, and `npm run typecheck`, plus the no-install checks listed in `post-task-finishing-pass`. Installing dependencies, generating fixtures, `pod install`, compiling Kotlin/Objective-C++, or running on a device/simulator requires user authorization per `AGENTS.md`. Report what was actually run; native behavior is unverified until it runs on a device.
+Run `npm test -- --runInBand`, `npm run lint`, and `npm run typecheck`, plus the no-install checks listed in `AGENTS.md` → Finishing pass. Installing dependencies, generating fixtures, `pod install`, compiling Kotlin/Objective-C++, or running on a device/simulator requires user authorization per `AGENTS.md`. Report what was actually run; native behavior is unverified until it runs on a device.
